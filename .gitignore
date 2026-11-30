@@ -1,0 +1,24 @@
+# Visual Studio temporary files
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build directories
+**/Debug/
+**/Release/
+
+# Compiled files
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.idb
+*.dll
+*.lib
+*.exp
+
+# Build logs
+*.tlog/
+*.lastbuildstate
