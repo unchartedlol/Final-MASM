@@ -2,5 +2,5 @@
   <Configurations>
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="FinalProjectASM/FinalProjectASM.vcxproj" Id="aa533164-5ed2-48a3-baa9-94240bab73d5" />
+  <Project Path="FinalProjectASM/FinalProjectASM.vcxproj" />
 </Solution>

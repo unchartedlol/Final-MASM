@@ -102,9 +102,81 @@ GetFilename endp
 ;------------------------------------------------
 
 
+;------------------------------------------------
+GetKey proc
+;Asks for a key 1-255
+;result: eax = key
+;------------------------------------------------
+AskKey:
+    mov edx, offset wr_keyPrompt
+    call PrintStr
+    call ReadInt
+    cmp eax, 1
+    jl BadKey
+    cmp eax, 255
+    jg BadKey
+    ret
+BadKey:
+    mov edx, offset wr_badKeyMsg
+    call PrintStr
+    call crlf
+    jmp AskKey
+GetKey endp
+;------------------------------------------------
 
 
+;------------------------------------------------
+SaveEncryptedFile proc
+;save the encrypted message to a file
+;------------------------------------------------
+    call GetFilename
+    INVOKE CreateFileA, ADDR wr_fileName, W_GENERIC_WRITE, W_FILE_SHARE_READ, 0, W_CREATE_ALWAYS, W_FILE_ATTRIBUTE_NORMAL, 0
+    cmp eax, W_INVALID_HANDLE_VALUE
+    je SaveFailed
+mov wr_fileHandle, eax
+
+INVOKE WriteFile, wr_fileHandle, ADDR wr_encBuffer, wr_byteCount, ADDR wr_bytesIO, 0
+    push eax
+    INVOKE CloseHandle, wr_fileHandle
+pop eax
+
+cmp eax, 0
+jw SaveFailed
+mov eax, 1
+ret
+SaveFailed:
+xor eax,eax
+ret
+SaveEncryptedFile endp
+;------------------------------------------------
 
 
+;------------------------------------------------
+LoadEncryptedFile proc
+;load an encrypted message from a file
+;------------------------------------------------
+mov wr_byteCount, 0
+INVOKE CreateFile, ADDR wr_fileName, W_GENERIC_READ, W_FILE_SHARE_READ, 0, W_OPEN_EXISTING, W_FILE_ATTRIBUTE_NORMAL, 0
+    cmp eax, W_INVALID_HANDLE_VALUE
+    je LoadFailed
+mov wr_fileHandle, eax
 
-   
+INVOKE ReadFile, wr_fileHandle, ADDR wr_encBuffer, bufmax, ADDR wr_bytesIO, 0
+    push eax
+    INVOKE CloseHandle, wr_fileHandle
+pop eax
+
+cmp eax, 0
+je LoadFailed
+
+mov eax, wr_bytesIO
+mov wr_byteCount, eax
+mov byte ptr wr_encBuffer[eax], 0 ;null terminate
+mov eax, 1
+ret
+LoadFailed:
+xor eax, eax
+ret
+LoadEncryptedFile endp
+;------------------------------------------------
+
