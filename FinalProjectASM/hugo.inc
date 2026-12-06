@@ -202,3 +202,110 @@ KeyBad:
     mov eax, 0                     ; 0 tells the user it was invalid
     ret
 HvParseKey ENDP
+
+; HvXorBuffer  --  the cipher
+;ORs every byte with the key. XOR undoes itself, so this
+; one procedure both encrypts and decrypts.
+
+HvXorBuffer PROC
+    cmp ecx, 0                     
+    je  XorDone
+XorNext:
+    xor [esi], al                  ; flip the bits of one byte
+    inc esi                        ; move to the next byte
+    loop XorNext                   ; repeat ECX times
+XorDone:
+    ret
+HvXorBuffer ENDP
+
+
+; HvLoadFile
+; Opens the file named in hv_fileNameBuf with CreateFileA, reads it
+; into hv_msgBuf with ReadFile, then closes it with CloseHandle.
+
+HvLoadFile PROC
+    invoke CreateFileA, OFFSET hv_fileNameBuf,
+                        hv_GENERIC_READ,
+                        hv_FILE_SHARE_READ,
+                        0,
+                        hv_OPEN_EXISTING,
+                        hv_FILE_ATTRIBUTE_NORMAL,
+                        0
+    cmp eax, hv_INVALID_HANDLE_VALUE   ; CreateFileA returns -1 on failure
+    je  OpenBad
+    mov hv_hFile, eax                  ; save the handle Windows gave us
+
+    mov hv_bytesRead, 0
+    invoke ReadFile, hv_hFile, OFFSET hv_msgBuf, hv_BUFMAX,
+                     OFFSET hv_bytesRead, 0
+    cmp eax, 0                         ; ReadFile returns 0 on failure
+    je  ReadBad
+
+    invoke CloseHandle, hv_hFile
+    mov eax, hv_bytesRead              ; report how many bytes came in
+    ret
+
+ReadBad:
+    invoke CloseHandle, hv_hFile       ; close it even though it failed
+OpenBad:
+    mov eax, -1
+    ret
+HvLoadFile ENDP
+
+; HvShowMenu
+; Prints the main menu and the input prompt.
+
+HvShowMenu PROC
+    mov esi, OFFSET hv_menuText
+    call HvWriteStr
+    ret
+HvShowMenu ENDP
+
+
+; HvMainMenu
+; Prints the menu, reads what the user typed, and calls the procedure
+; that goes with it. Keeps looping until the user chooses 0.
+; Options 1 and 3 are William's procedures in william.inc.
+
+HvMainMenu PROC
+MenuTop:
+    call HvShowMenu
+    mov edi, OFFSET hv_inputBuf
+    mov ecx, hv_INPUTMAX
+    call HvReadStr
+    cmp eax, 0                     ; user only pressed Enter
+    je  MenuTop
+
+    mov al, hv_inputBuf            ; the first character typed
+    cmp al, '1'
+    je  PickOne
+    cmp al, '2'
+    je  PickTwo
+    cmp al, '3'
+    je  PickThree
+    cmp al, '0'
+    je  PickQuit
+
+    mov esi, OFFSET hv_badChoice   ; anything else is not a choice
+    call HvWriteStr
+    call HvNewLine
+    jmp MenuTop
+
+PickOne:
+    call NewEncryption             ; billys procedure
+    jmp MenuTop
+
+PickTwo:
+    call HvDecryptMessage          ; my procedure
+    jmp MenuTop
+
+PickThree:
+    call BruteForceDecrypt         ; billys procedure
+    jmp MenuTop
+
+PickQuit:
+    mov esi, OFFSET hv_goodbye
+    call HvWriteStr
+    call HvNewLine
+    ret
+HvMainMenu ENDP
