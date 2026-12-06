@@ -309,3 +309,96 @@ PickQuit:
     call HvNewLine
     ret
 HvMainMenu ENDP
+
+
+
+; HvDecryptMessage  --  main menu option 2
+; Asks for the file and the key, reads the encrypted bytes off the
+; disk, decrypts them with HvXorBuffer, and shows the message on the
+; screen and in a Windows pop-up.
+
+HvDecryptMessage PROC
+    mov esi, OFFSET hv_decryptHdr
+    call HvWriteStr
+    call HvNewLine
+
+    ;ask for the filename 
+    mov esi, OFFSET hv_filePrompt
+    call HvWriteStr
+    mov edi, OFFSET hv_fileNameBuf
+    mov ecx, hv_NAMEMAX
+    call HvReadStr
+    cmp eax, 0                     ; nothing typed
+    je  NoName
+
+    ; ask for the key, keep asking until it is valid
+AskKey:
+    mov esi, OFFSET hv_keyPrompt
+    call HvWriteStr
+    mov edi, OFFSET hv_inputBuf
+    mov ecx, hv_INPUTMAX
+    call HvReadStr
+    mov esi, OFFSET hv_inputBuf
+    call HvParseKey
+    cmp eax, 0                     ; 0 means the entry was not valid
+    jne KeyGood
+    mov esi, OFFSET hv_badKeyMsg
+    call HvWriteStr
+    call HvNewLine
+    jmp AskKey
+KeyGood:
+    mov hv_key, eax                ; save the good key
+
+    ; read the encrypted bytes off the disk
+    call HvLoadFile
+    cmp eax, -1                    ; could not open or read the file
+    je  FileBad
+    mov hv_msgLen, eax             ; save how many bytes came in
+    cmp eax, 0                     ; file was empty
+    je  FileEmpty
+
+    mov esi, OFFSET hv_loadedMsg
+    call HvWriteStr
+    call HvNewLine
+
+    ;decrypt 
+    mov esi, OFFSET hv_msgBuf      ; where the bytes are
+    mov ecx, hv_msgLen             ; how many of them there are
+    mov eax, hv_key                ; AL = the key
+    call HvXorBuffer
+
+    mov eax, hv_msgLen             ; put a 0 after the last byte so the
+    mov BYTE PTR hv_msgBuf[eax], 0 ; message can be printed as a string
+
+    ; show the result
+    mov esi, OFFSET hv_decryptedLbl
+    call HvWriteStr
+    mov esi, OFFSET hv_msgBuf
+    call HvWriteStr
+    call HvNewLine
+
+    ; bonus:
+    invoke MessageBoxA, 0, OFFSET hv_msgBuf, OFFSET hv_popTitleOk,
+                        hv_MB_OK OR hv_MB_ICONINFORMATION
+    ret
+
+FileEmpty:
+    mov esi, OFFSET hv_emptyFileMsg
+    call HvWriteStr
+    call HvNewLine
+    ret
+
+FileBad:
+    mov esi, OFFSET hv_fileErrMsg
+    call HvWriteStr
+    call HvNewLine
+    invoke MessageBoxA, 0, OFFSET hv_fileErrMsg, OFFSET hv_popTitleErr,
+                        hv_MB_OK OR hv_MB_ICONERROR
+    ret
+
+NoName:
+    mov esi, OFFSET hv_noNameMsg
+    call HvWriteStr
+    call HvNewLine
+    ret
+HvDecryptMessage ENDP
