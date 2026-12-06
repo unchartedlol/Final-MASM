@@ -20,14 +20,14 @@ W_INVALID_HANDLE_VALUE equ -1
 
 
 ;messages
-wr_msgPrompt byte "Enter a Message (Max X Characters): ",0
+wr_msgPrompt byte "Enter a Message (Max 128 Characters): ",0
 wr_keyPrompt byte "Enter a Key Value for Encryption (1-255): ",0 
 wr_filePrompt byte "Enter Filename: ",0
 wr_savedMsg byte "Encrypted message saved.",0
 wr_loadedMsg byte "Encrypted message loaded.",0
 wr_decryptedMsg byte "Decrypted message: ",0
-wr_bruteTitle byte "Brute Force Decryption: ",0"
-wr_keyLabel byte "Key: ",0
+wr_bruteTitle byte "Brute Force Decryption: ",0
+wr_keyLabel byte "Key ",0
 wr_colon byte ": ",0
 wr_continueMsg byte "Press ENTER for next page, or Q to quit: ",0
 wr_doneMsg byte "All keys have been tried.",0
@@ -55,7 +55,7 @@ wr_previewCount dword 0
 ;------------------------------------------------
 PrintStr proc uses eax ebx ecx edx
 ;print a null terminated string to the console
-;takes in: address of string in eax
+;takes in: address of string in edx
 ;------------------------------------------------
     mov ebx, edx
     INVOKE  Str_length, ebx    ;eax = length
@@ -141,7 +141,7 @@ INVOKE WriteFile, wr_fileHandle, ADDR wr_encBuffer, wr_byteCount, ADDR wr_bytesI
 pop eax
 
 cmp eax, 0
-jw SaveFailed
+je SaveFailed
 mov eax, 1
 ret
 SaveFailed:
@@ -207,13 +207,13 @@ call SaveEncryptedFile
 cmp eax, 0
 je SaveError
 
-mov edx, offest wr_savedMsg
+mov edx, offset wr_savedMsg
 call PrintStr
 call crlf
 ret
 
 SaveError:
-mov edx, offest wr_writeError
+mov edx, offset wr_writeError
 call PrintStr
 call crlf
 ret
@@ -292,7 +292,7 @@ mov edx, offset wr_bruteTitle
 call PrintStr
 call crlf
 
-mov brute key, 1
+mov wr_bruteKey, 1
 mov wr_pageCount, 0
 
 NextAttempt:
