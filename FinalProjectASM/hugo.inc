@@ -130,9 +130,7 @@ HvStrLength ENDP
 ; HvWriteStr
 ; Prints a string on the screen using the WriteConsoleA API.
 ; WriteConsoleA needs a character count, so HvStrLength runs first.
-; Receives: ESI = address of the string
-; Returns:  nothing
-; Uses:     EAX, ECX
+
 HvWriteStr PROC
     push esi                       ; HvStrLength changes ESI, so save it
     call HvStrLength               ; EAX = how many characters
@@ -143,13 +141,64 @@ HvWriteStr PROC
 HvWriteStr ENDP
 
 
-; HvNewLine
-; Moves the cursor down to the start of the next line.
-
-
 HvNewLine PROC
     mov esi, OFFSET hv_crlf
     call HvWriteStr
     ret
 HvNewLine ENDP
 
+HvReadStr PROC
+    mov hv_charsRead, 0
+    dec ecx                        
+    invoke ReadConsoleA, hv_hStdIn, edi, ecx, OFFSET hv_charsRead, 0
+    mov ecx, hv_charsRead          ; how many characters came in
+    mov eax, 0                     ; position in the buffer
+FindEnd:
+    cmp eax, ecx                   
+    jae PutZero
+    mov bl, [edi+eax]              ; one character
+    cmp bl, 13                     
+    je  PutZero
+    cmp bl, 10                     
+    je  PutZero
+    inc eax
+    jmp FindEnd
+PutZero:
+    mov BYTE PTR [edi+eax], 0      
+    ret
+HvReadStr ENDP
+
+; HvParseKey
+; Turns a string of digits into a number and checks that it can be used as a key.
+
+HvParseKey PROC
+    mov eax, 0                     ; the number being built
+    mov ebx, 0                     
+    mov ecx, 0                     ; how many digits were found
+DigitNext:
+    mov bl, [esi]                  ; one character
+    cmp bl, 0                      
+    je  CheckCount
+    cmp bl, '0'                    ; below '0' is not a digit
+    jb  KeyBad
+    cmp bl, '9'                    ; above '9' is not a digit
+    ja  KeyBad
+    mov edx, 10
+    mul edx                        ; EAX = EAX * 10, shifts digits left
+    sub bl, '0'                    ; the character '7' becomes the number 7
+    add eax, ebx                   ; add the new digit on the end
+    cmp eax, 255                   ; a one-byte key cannot go higher
+    ja  KeyBad
+    inc ecx                        ; count the digit
+    inc esi                        ; next character
+    jmp DigitNext
+CheckCount:
+    cmp ecx, 0                     ; verifies what the user input 
+    je  KeyBad
+    cmp eax, 1                     ; 0 is not usable 
+    jb  KeyBad
+    ret
+KeyBad:
+    mov eax, 0                     ; 0 tells the user it was invalid
+    ret
+HvParseKey ENDP
