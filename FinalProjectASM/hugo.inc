@@ -91,3 +91,65 @@ hv_loadedMsg    BYTE "Encrypted message loaded.",0
 hv_decryptedLbl BYTE "Decrypted message: ",0
 hv_pausePrompt  BYTE 13,10,"Press ENTER to return to the main menu...",0
 
+ ; Bonus: Windows pop-up message boxes
+hv_popTitleOk   BYTE "Decrypted Message",0
+hv_popTitleErr  BYTE "File Error",0
+
+.code
+; Asks Windows for the keyboard handle and the screen handle and saves
+; them. Has to be called once before anything is printed or read.
+
+
+HvInitConsole PROC
+    invoke GetStdHandle, HV_STD_OUTPUT_HANDLE
+    mov hv_hStdOut, eax
+    invoke GetStdHandle, HV_STD_INPUT_HANDLE
+    mov hv_hStdIn, eax
+    ret
+HvInitConsole ENDP
+
+; HvStrLength
+; Counts the characters in a string that ends with a 0 byte.
+; Receives: ESI = address of the string
+; Returns:  EAX = number of characters
+; Uses:     EAX, ESI
+
+HvStrLength PROC
+    mov eax, 0                     ; start the count at zero
+CountNext:
+    cmp BYTE PTR [esi], 0       
+    je  CountDone
+    inc eax                        ; count this character
+    inc esi                        ; look at the next one
+    jmp CountNext
+CountDone:
+    ret
+HvStrLength ENDP
+
+
+; HvWriteStr
+; Prints a string on the screen using the WriteConsoleA API.
+; WriteConsoleA needs a character count, so HvStrLength runs first.
+; Receives: ESI = address of the string
+; Returns:  nothing
+; Uses:     EAX, ECX
+HvWriteStr PROC
+    push esi                       ; HvStrLength changes ESI, so save it
+    call HvStrLength               ; EAX = how many characters
+    pop  esi                       ; get the address back
+    mov  ecx, eax                  ; ECX = characters to print
+    invoke WriteConsoleA, hv_hStdOut, esi, ecx, OFFSET hv_bytesWritten, 0
+    ret
+HvWriteStr ENDP
+
+
+; HvNewLine
+; Moves the cursor down to the start of the next line.
+
+
+HvNewLine PROC
+    mov esi, OFFSET hv_crlf
+    call HvWriteStr
+    ret
+HvNewLine ENDP
+
