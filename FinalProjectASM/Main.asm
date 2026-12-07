@@ -14,7 +14,9 @@ INCLUDE hugo.inc        ; hugo's procedures
 
 .code
 main proc
-	
+	call HvInitConsole          ; get the console handles from Windows
+    call HvMainMenu             ; runs until the user chooses 0
+    invoke ExitProcess, 0
 
 
  	invoke ExitProcess,0
